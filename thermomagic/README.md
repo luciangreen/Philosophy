@@ -61,10 +61,38 @@ See `experiment.pl` for the deterministic generator (the same one is in the Pyth
 | `retrieval.pl` | LZ78, compression distance, ranking, retrieval |
 | `experiment.pl` | deterministic experiments |
 | `proofs.pl` | exhaustive checks of the rules and the ring |
+| `pqsign.pl` | post-quantum (hash-based) signatures for proof certificates |
+| `tests/pq_pairs.pl`, `pq_pairs.md` | 50 pairs for the signatures |
 | `tests/io_pairs.pl`, `io_pairs.md` | the 200 pairs |
 | `reference/` | the Python reference model and the script that wrote the pairs |
 
 Part of the Philosophy repository. Lucian Green and Claude Opus 5.5, December 2026.
+
+## Post-quantum signed proofs (`pqsign.pl`)
+
+A simplification can be handed to someone else as a **signed certificate**: the starting circuit, the rules applied, the result and a signature. `verify_certificate/2` replays the rules, checks the two matrices are exactly equal, and checks the signature against the signer's public key (a 32-byte Merkle root).
+
+The signatures are **hash-based**, built only from SHA-256: WOTS one-time keys (w = 16, 67 chains) under a Merkle tree of 16 keys, the same design as the stateful schemes XMSS and LMS approved in NIST SP 800-208. Their security rests only on the hash function. Shor's algorithm, which breaks RSA and elliptic curves, does not apply, and Grover's search only halves the security in bits. That is what makes them post-quantum.
+
+```
+?- public_root(myseed, Root),
+   sign_proof(myseed, 0, c(2,[t(1),cnot(0,1),cnot(0,1),t(1)]), Cert),
+   verify_certificate(Root, Cert).
+```
+
+* **Stateful:** each of the 16 one-time keys may sign only once. `sign_next/3` tracks used keys and refuses a 17th signature.
+* **Teaching code:** it follows XMSS/LMS in structure but not their exact byte encodings, and has not been reviewed. Do not use it to protect anything valuable.
+* 50 pairs: `swipl -q -g run_pq_tests -t halt thermomagic/tests/pq_pairs.pl` (expected values from `reference/pqsign_ref.py`; like the rest, not yet run in SWI-Prolog).
+
+## For a new audience (Year 10)
+
+Many recipes make the same cake: "add 2 eggs" and "add 1 egg, then another egg" look different but do the same thing. Programs, and the circuits that instruct quantum computers, are the same, which makes them hard to search for and hard to understand.
+
+* **Cooling.** Hot things settle into calm, low-energy states. We give each circuit an energy (more steps, more energy) and apply tidy-up rules, like "two flips cancel out", that only lower it. The circuit cools to its simplest form, and the program draws each step.
+* **Exact maths.** Instead of rounding (0.333…), numbers are kept exactly, so each step is *proved* not to change what the circuit does.
+* **Magic.** The steps that give quantum computers their power (T gates) are called magic. They can't be simplified away, so what is left after cooling is the circuit's essential magic, like a fingerprint. Cooling cut the magic about in half in our tests.
+* **Result.** Searching for 60 disguised circuits: comparing raw text found 7; comparing cooled forms found 59; comparing what they actually do found 60. Simplify before you compare.
+* **Signatures.** A signed certificate lets anyone check who did the simplification and that it is correct, using locks made only from hashing, which quantum computers can't pick quickly.
 
 ## Paper
 
