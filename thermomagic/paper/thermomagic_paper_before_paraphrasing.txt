@@ -1,0 +1,60 @@
+Abstract
+A circuit can be written in many ways that do the same thing, and this makes the right context hard to find and the shape of a function hard to see. We describe thermomagic, a Prolog package in the author's Philosophy repository that joins three ideas. Pure mathematics supplies exact arithmetic, so two circuits can be compared with no rounding. Magic, the T gates that cannot be simulated efficiently, is the part of a circuit that cannot be compressed away. Thermodynamic compression is a set of rewrites that only lower an energy, the gate count plus three times the T-count, so that a circuit cools to its irreducible magic. Every rewrite step is checked by exact matrix comparison and drawn, so a function can be watched as it changes. In a Python model of the package, compression distance on plain text found the right circuit 7 times out of 60, the same distance after simplification 40 times, an exact match of simplified text 59 times and an exact matrix 60 times, and simplification halved the T-count of random circuits. We could not run the Prolog itself, and we discuss what this means for the results.
+
+1 Introduction
+The circuit T, CNOT, CNOT, T on two qubits does the same thing as a single S gate. A search that compares the text of circuits will not see this, because the two texts look different. A search that first simplifies both circuits, or compares what they do, will see it at once.
+
+This paper asks whether ideas from thermodynamics, pure mathematics and quantum computing can be joined to find context more accurately and to show functions changing step by step. The link is compression. Landauer showed in 1961 that erasing a bit costs at least a fixed amount of energy, so a shorter description is a lower energy state. In quantum circuits, Clifford gates can be simulated efficiently, as Gottesman and Knill showed, while the T gates, called magic, cannot. Magic is the part of a circuit that resists compression.
+
+Our contributions are the package, an account of its proofs, two experiments run in a Python model of it, and a critique of its reach.
+
+2 Background
+A qubit is the quantum version of a bit. A circuit is a list of gates on qubits, and what it does is described by a matrix. H, X, CNOT and S are Clifford gates. The T gate turns the phase of the one state by an eighth of a turn, and the number of T gates is called the T-count. Normalised compression distance, from Cilibrasi and Vitanyi, measures how alike two texts are by how much better they compress together than apart. ZX-calculus, from Coecke and Duncan, is a picture language for circuits whose rewrites are proved equalities, and PyZX uses it to lower T-counts.
+
+3 Method
+Exact arithmetic. Every number in a Clifford and T circuit's matrix has the form a plus b w plus c w squared plus d w cubed, all divided by a power of the square root of two, where w is an eighth of a turn. The package stores these as four whole numbers and a power, and keeps each in a lowest form, so two numbers are equal only if their forms are the same. Two circuits are equal if their matrices are.
+
+Rewrites. Five local rules remove a zero phase, add neighbouring phases on a wire, and cancel pairs of H, X or CNOT gates with nothing between them. A sixth rule works on runs of CNOT and phase gates. In such a run each wire carries the exclusive or of some inputs, and two phase gates on wires that carry the same exclusive or act on the same states, so their phases can be added. This is what lowers the T-count across CNOTs. Each rule is an exact equality, and the package also checks each step it takes by comparing matrices, and checks every rule on all circuits of two or three gates on up to three qubits.
+
+Energy and drawing. The energy of a circuit is its gate count plus three times its T-count. Every rule lowers it, so simplification always ends. The package draws a circuit as one line of text per qubit and can draw it again after each step, so the change can be followed.
+
+Retrieval. Compressed size is the number of phrases in an LZ78 parse, a whole number, and the distance between two texts is kept as an exact fraction. The package ranks contexts by this distance, either on the plain text of circuits or on the text of their simplified forms. It can also look for a stored circuit whose simplified text, its normal form, is exactly the query's, and it can return every stored circuit with exactly the same matrix.
+
+4 Experiments
+We wrote the package on 5 December 2026. Our workspace had no SWI-Prolog and installing it was not possible, so we wrote a Python model that follows the Prolog step by step, and used it to compute the 200 expected input and output pairs. In this model, every rewrite step on 1,500 random circuits matched its matrix exactly.
+
+For retrieval, we stored 12 random two-qubit circuits of 6 gates. Each of 60 queries was one of them with three identity pairs inserted at random, such as H H, a phase and its inverse, or CNOT CNOT. Compression distance on plain text found the right circuit 7 times, the same distance after simplification 40 times, an exact match of the simplified text 59 times, and an exact matrix 60 times. In 19 of the 20 misses after simplification, the query had already simplified to exactly the text of its target, but another stored text was ranked as close or closer. For compression, 40 random three-qubit circuits of CNOT and phase gates had a total T-count of 154 before simplification and 76 after.
+
+5 Discussion: A Socratic Critique
+Question 1. Is the thermodynamics real or a metaphor?
+Answer. Mostly a metaphor. Landauer's bound links erasing information to energy, and the package's energy is a description length, not a measured heat. What carries over is the direction. Each rewrite discards structure, and the circuit settles into a lowest state. A physical claim would need a link from gate count to the energy of a real computer.
+
+Question 2. Why did simplification with compression distance reach only 40 out of 60?
+Answer. Mostly not because of the rewrites. In 19 of the 20 misses, the query and its target had the same simplified text, yet LZ78 on texts of a few dozen characters ranked another circuit as close or closer, because short texts compress poorly. Comparing normal forms exactly fixed all but one. That one was a pair of circuits that do the same thing but simplify to different texts, since the rules are local and in a fixed order. Only the exact matrix is a true invariant, and it costs more, since its number of entries is four to the power of the number of qubits.
+
+Question 3. What does checked mean when the Prolog was not run?
+Answer. It means the method was checked in a model, not that the code was. The Python model and the Prolog follow the same steps, but they were written by the same author in the same session, so a shared mistake would pass in both. Running the 200 pairs in SWI-Prolog is the first real test, and any pair that fails points to a place where the two differ.
+
+Question 4. Is magic for classical functions meaningful?
+Answer. Only once a free set of operations is chosen. In quantum circuits Clifford gates are free because they are easy to simulate. For a Prolog predicate one could call the linear and symmetric parts free and count the rest as magic, which would give an irreducible residue as a fingerprint for retrieval. This is a proposal, not a result.
+
+Question 5. How does it fit the author's other work?
+Answer. It extends his iq repository, which finds quantum circuits by cancelling parts, and gives a measure for his anti-compression dimension, since the magic residue is the part that only expansion can recover. Its step drawings follow MNN in Action, which shows algorithms changing one step at a time.
+
+6 Conclusion
+Thermomagic joins exact arithmetic, magic and compression. It cools circuits by proven rewrites, draws each step, and finds context by compression and by invariants. In its Python model, simplification raised retrieval from 7 to 40 out of 60, exact normal forms to 59 and exact matrices to 60, and T-counts were halved. Cooling a circuit to its normal form did most of the work, and short-text compression distance was the weak link. Its next tests are to run the Prolog, to add rules that see past blocking gates, and to define magic for classical predicates.
+
+Use of AI
+Claude Opus 5.5 (Anthropic, model claude-opus-5-5) designed and wrote the package and its Python model, ran the model, and wrote the first draft of this paper. Lucian Green chose the topic, the format and where the work is kept. The draft was then paraphrased with a Python port of the author's paraphraser1 program, using his Philosophy thesaurus, and each change was checked against grammar rules, keeping only the correct ones.
+
+References
+Green, L. (2026). Philosophy: thermomagic. GitHub repository. https://github.com/luciangreen/philosophy/tree/master/thermomagic
+Landauer, R. (1961). Irreversibility and heat generation in the computing process. IBM Journal of Research and Development, 5(3), 183-191.
+Gottesman, D. (1998). The Heisenberg representation of quantum computers. arXiv:quant-ph/9807006.
+Cilibrasi, R. and Vitanyi, P. M. B. (2005). Clustering by compression. IEEE Transactions on Information Theory, 51(4), 1523-1545.
+Coecke, B. and Duncan, R. (2011). Interacting quantum observables: categorical algebra and diagrammatics. New Journal of Physics, 13, 043016.
+Kissinger, A. and van de Wetering, J. (2020). PyZX: Large scale automated diagrammatic reasoning. EPTCS 318, 229-241.
+Amy, M., Maslov, D. and Mosca, M. (2014). Polynomial-time T-depth optimization of Clifford+T circuits via matroid partitioning. IEEE Transactions on Computer-Aided Design, 33(10), 1476-1489.
+Ziv, J. and Lempel, A. (1978). Compression of individual sequences via variable-rate coding. IEEE Transactions on Information Theory, 24(5), 530-536.
+Green, L. (2026). iq. GitHub repository. https://github.com/luciangreen/iq
+Green, L. (2026). anti-compression-dimension. GitHub repository. https://github.com/luciangreen/anti-compression-dimension
