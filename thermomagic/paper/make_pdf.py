@@ -23,7 +23,7 @@ TITLE = 'Thermomagic: Compression, Exact Mathematics and Magic Circuits for Find
 SHORT = 'Thermomagic'
 KEYWORDS = ['Thermomagic', 'thermodynamic compression', 'magic', 'T-count', 'exact arithmetic',
             'compression distance', 'retrieval', 'Prolog', 'Socratic critique']
-REPO = 'https://github.com/luciangreen/philosophy/tree/main/thermomagic'
+REPO = 'https://github.com/luciangreen/philosophy/tree/master/thermomagic'
 DATE = '5 December 2026'
 
 src, out = sys.argv[1], sys.argv[2]
