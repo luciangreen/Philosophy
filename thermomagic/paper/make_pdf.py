@@ -22,7 +22,7 @@ registerFontFamily('Serif', normal='Serif', bold='Serif-Bold', italic='Serif-Ita
 TITLE = 'Thermomagic: Compression, Exact Mathematics and Magic Circuits for Finding Context and Seeing Functions Change with a Socratic Critique'
 SHORT = 'Thermomagic'
 KEYWORDS = ['Thermomagic', 'thermodynamic compression', 'magic', 'T-count', 'exact arithmetic',
-            'compression distance', 'retrieval', 'Prolog', 'Socratic critique']
+            'compression distance', 'retrieval', 'post-quantum signatures', 'Prolog', 'Socratic critique']
 REPO = 'https://github.com/luciangreen/philosophy/tree/master/thermomagic'
 DATE = '5 December 2026'
 
@@ -95,7 +95,7 @@ for blk in blocks:
             paras += [Paragraph(E(ln), q), Paragraph(E(a), ans)]
             i += 2
             continue
-        m = re.match(r'^(Exact arithmetic|Rewrites|Energy and drawing|Retrieval)\. (.*)', ln)
+        m = re.match(r'^(Exact arithmetic|Rewrites|Energy and drawing|Retrieval|Signed proofs)\. (.*)', ln)
         if m:
             paras.append(Paragraph('<b>%s.</b> %s' % (E(m.group(1)), E(m.group(2))), body))
         else:
