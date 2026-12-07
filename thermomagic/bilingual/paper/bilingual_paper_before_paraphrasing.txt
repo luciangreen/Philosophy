@@ -1,0 +1,71 @@
+Abstract
+Quantum physics looks strange next to the classical world, but written in the same mathematics the two are surprisingly alike. We use this to translate between quantum and classical computations and to optimise both at once. We describe bilingual, a Prolog package in the author's Philosophy repository that extends thermomagic. It writes every quantum circuit as a path sum, a sum over paths in which each path has a phase and an output computed by a classical formula. A classical random computation is the same sum over the same paths with positive weights, so the only difference is that quantum paths can cancel. Two rules that work on the whole sum, not on neighbouring gates, shrink the number of paths, and every step is checked by comparing exact matrices. In a Python model of the package, the rules showed that the seven-T Toffoli circuit is exactly the classical Toffoli, that two Toffolis are the identity where gate rewriting stopped at 23 gates, and that five of five reversible classical programs survive a round trip through quantum circuits. On 30 random circuits the paths a classical simulation must add up fell from 528 to 213. We could not run the Prolog itself, and we discuss what this means.
+
+1 Introduction
+The circuit H, Z, H on one qubit is a NOT gate. Its gates look quantum, yet it computes a classical function. A tool that rewrites neighbouring gates will not see this, because no two of the three gates cancel. A tool that writes down what the circuit does as a sum over its paths will see it at once.
+
+This article asks whether quantum computations can be translated into classical ones, and back, while both are optimised. The link is that a quantum amplitude is a classical sum. Feynman described quantum mechanics as a sum over histories, and the same holds for a circuit: each Hadamard gate splits a path in two, and each phase gate multiplies a path by a root of unity. A classical coin-flipping program takes the same branches with positive weights.
+
+Our contributions are the package, the translations in both directions, an account of its proofs, experiments run in a Python model of it, and a critique of its reach.
+
+2 Background
+A qubit is the quantum version of a bit, and a circuit is a list of gates whose action is a matrix. H, X, CNOT and S are Clifford gates. The T gate turns the phase of the one state by an eighth of a turn, and T gates are called magic because Clifford circuits alone can be simulated efficiently, as Gottesman and Knill showed. Path sums, developed for verification by Amy, write a circuit as a normalised sum of roots of unity over Boolean path variables. Phase polynomials, used by Amy, Maslov and Mosca to lower T-counts, are the special case with no Hadamard gates. The author's thermomagic package compares circuits exactly in the ring of numbers a plus b w plus c w squared plus d w cubed over a power of the square root of two, where w is the eighth root of one, and simplifies them by proven gate rewrites.
+
+3 Method
+Path sums. A circuit on N qubits becomes ps(N, K, Vars, Phase, Outs). For each input x it says that the output is one over the square root of two to the power K, times the sum over the path variables of w to the power Phase, times the basis state Outs. Phase is a polynomial with coefficients modulo 8. Each output is a Boolean formula, an exclusive or of products. The translation is gate by gate. X flips an output, CNOT adds one output to another, a phase gate adds K times an output to the phase, and H adds a new path variable v, adds four times the old output times v to the phase, and makes v the output.
+
+Uniqueness. A function from bits to the numbers modulo 8, or to bits, has exactly one multilinear form. So when two phases or outputs are written the same way they are the same function, and a phase written as zero is zero for every input.
+
+Rules. Two rules shrink a path sum. Elimination removes a path variable that appears nowhere, because the sum over it is two. The Hadamard rule applies when a variable v appears in no output and only in phase terms with coefficient four. Then the phase is the rest plus four times v times a Boolean formula Q, and the sum over v is two when Q is zero and zero otherwise. If Q is another path variable u exclusive or a formula R, then u must equal R, so R is put in place of u everywhere and both variables are removed.
+
+Translations. Quantum to classical always works by writing the path sum. When no path variables are left, the circuit is a classical program, and its output formulas are printed, such as y2 = x2 exclusive or x0 x1. Classical to quantum turns a reversible program of NOT, CNOT and Toffoli gates into Clifford and T gates, with each Toffoli the standard circuit of 15 gates and 7 T gates. For one input, the package also lists each output's quantum probability, the squared size of its amplitude, next to its classical-shadow probability, where every H is a fair coin and phases are ignored. Both come from the same paths.
+
+Lockstep. For every proven step of thermomagic's simplification, the package reports the gates, the T-count, the paths, the paths left after the rules, and whether every form still agrees exactly. This is the simultaneous translation: the circuit, its sum and its classical program are optimised side by side.
+
+Proofs. After every rule the package adds up all the paths and checks that the whole matrix is unchanged, in exact arithmetic with no rounding. It also checks every one-qubit circuit of up to five gates and every two-qubit circuit of up to three gates, 4726 circuits in all.
+
+4 Experiments
+All results come from a Python model that follows the Prolog step by step. In it, path sums and every rule step agreed exactly with the circuit's matrix on 1500 random circuits and on all 4726 exhaustive ones.
+
+Gate rewriting compared with path sums. H, Z, H stayed at three gates under thermomagic, while its path sum reduced to y0 = 1 exclusive or x0, a NOT. Hadamards on both qubits around a CNOT stayed at five gates, while the path sum showed a CNOT pointing the other way. The Toffoli circuit stayed at 15 gates and 7 T gates, while its path sum became y2 = x2 exclusive or x0 x1 with no phase. Inside it, the seven T gates collapsed to one phase term, four times x0 x1 v3, a controlled-controlled-Z. Two Toffolis went from 30 gates to 23 under thermomagic, with the T-count falling from 14 to 4, while the path sum showed the identity.
+
+Random circuits. On 30 random three-qubit circuits of 12 gates, path variables fell from 101 to 71 in total. Adding two to the power of each circuit's paths, a classical simulation fell from 528 paths per input to 213. Thermomagic's simplification lowered the T-count from 56 to 38 but removed no further paths. One of the 30 circuits was a classical function.
+
+Round trips. Five reversible classical programs, Toffoli networks including a one-bit full adder, were turned into Clifford and T circuits and back. All five came back as the same function with no phase.
+
+Interference. For H, H on one qubit, the quantum probabilities are one and zero, while the classical shadow gives one half and one half. The paths are the same, and only their weights differ.
+
+5 Discussion: A Socratic Critique
+Question 1. Does translating to classical make quantum computing easy?
+Answer. No. A classical simulation still adds up two to the power of the paths that are left. The rules remove paths that do not interfere, and those that remain are the ones whose signs cancel, which is where any quantum advantage would come from. Nothing here bears on whether quantum computers are more powerful than classical ones.
+
+Question 2. In what sense are quantum and classical alike?
+Answer. In form. Both are sums over the same branching paths. A classical random computation gives each path a positive weight, and a quantum one gives it a root of unity, so paths can cancel. The likeness is exact for the paths and outputs, and the difference is entirely in the weights.
+
+Question 3. Why do the rules reach further than gate rewriting?
+Answer. Gate rules see neighbours, while the path sum sees the whole function. In the Toffoli circuit, no two neighbouring gates cancel, yet the phases from seven T gates add up to a single term once they are written as one polynomial. Because multilinear forms are unique, the cancellation is found by arithmetic rather than by search.
+
+Question 4. What does checked mean when the Prolog was not run?
+Answer. It means the method was checked in a model, not that the code was. The Python model and the Prolog follow the same steps, but the same author wrote both in the same session, so a shared mistake would pass in both. Running the 200 pairs in SWI-Prolog is the first real test.
+
+Question 5. Are the rules complete?
+Answer. No. They are two rules from a larger set. A circuit can be classical without these rules showing it, and the order in which variables are tried can matter. Adding the rule for a phase of two times a variable, which gives the factor one plus i, would reach further.
+
+Question 6. How does it fit the author's other work?
+Answer. It extends thermomagic, whose cooling now happens in the classical language as well as on gates, and it gives his pl2q work a way back, from quantum circuits to classical programs. Its lockstep table follows MNN in Action in showing a computation change one step at a time.
+
+6 Conclusion
+Bilingual writes quantum and classical computations as sums over the same paths, translates between them in both directions, and optimises them together, checking every step exactly. In its Python model it proved circuits classical that gate rewriting could not simplify and more than halved the paths a classical simulation must add up. Running the Prolog is the next step.
+
+Use of AI
+Claude Opus 5.5 (Anthropic, model claude-opus-5-5) designed and wrote the package and its Python model, ran the model, and wrote the first draft of this paper. Lucian Green chose the topic, the format and where the work is kept. The draft was then paraphrased with a Python port of the author's paraphraser1.pl using the thesaurus in the Philosophy repository, and grammar-checked, keeping correct changes and correcting errors.
+
+References
+Green, L. (2026). Philosophy: thermomagic/bilingual. GitHub repository. https://github.com/luciangreen/philosophy/tree/master/thermomagic/bilingual
+Amy, M. (2018). Towards large-scale functional verification of universal quantum circuits. Proceedings of QPL 2018, EPTCS 287, 1-21.
+Amy, M., Maslov, D. and Mosca, M. (2014). Polynomial-time T-depth optimization of Clifford+T circuits via matroid partitioning. IEEE Transactions on Computer-Aided Design, 33(10), 1476-1489.
+Feynman, R. P. and Hibbs, A. R. (1965). Quantum Mechanics and Path Integrals. McGraw-Hill.
+Gottesman, D. (1998). The Heisenberg representation of quantum computers. arXiv:quant-ph/9807006.
+Nielsen, M. A. and Chuang, I. L. (2010). Quantum Computation and Quantum Information. Cambridge University Press.
+Green, L. (2026). Thermomagic: compression, exact mathematics and magic circuits for finding context and seeing functions change with a Socratic critique. Socratic research, paper 310.
+Green, L. (2026). pl2qc. GitHub repository. https://github.com/luciangreen/pl2qc

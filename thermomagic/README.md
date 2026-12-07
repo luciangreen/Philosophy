@@ -94,6 +94,10 @@ Many recipes make the same cake: "add 2 eggs" and "add 1 egg, then another egg" 
 * **Result.** Searching for 60 disguised circuits: comparing raw text found 7; comparing cooled forms found 59; comparing what they actually do found 60. Simplify before you compare.
 * **Signatures.** A signed certificate lets anyone check who did the simplification and that it is correct, using locks made only from hashing, which quantum computers can't pick quickly.
 
+## Quantum ⇄ classical translation (`bilingual/`)
+
+[`bilingual/`](bilingual/README.md) writes every circuit as a path sum, a classical sum over paths. The same paths with positive weights give the classical random computation, so quantum and classical are translated into each other and optimised together. It proves, for example, that the 7-T Toffoli circuit is exactly the classical function `y2 = x2^x0*x1`, and that two Toffolis are the identity, where gate rewriting stops at 23 gates. It has 200 more pairs: `swipl -q -g run_tests -t halt thermomagic/bilingual/tests/bi_pairs.pl`.
+
 ## Paper
 
 *Thermomagic: Compression, Exact Mathematics and Magic Circuits for Finding Context and Seeing Functions Change with a Socratic Critique* (paper 310) is in `Socratic research PDFs/`. Its plain text, the text before paraphrasing, the paraphraser port and the PDF script are in `paper/`.
