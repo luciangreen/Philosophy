@@ -98,6 +98,10 @@ Many recipes make the same cake: "add 2 eggs" and "add 1 egg, then another egg" 
 
 [`bilingual/`](bilingual/README.md) writes every circuit as a path sum, a classical sum over paths. The same paths with positive weights give the classical random computation, so quantum and classical are translated into each other and optimised together. It proves, for example, that the 7-T Toffoli circuit is exactly the classical function `y2 = x2^x0*x1`, and that two Toffolis are the identity, where gate rewriting stops at 23 gates. It has 200 more pairs: `swipl -q -g run_tests -t halt thermomagic/bilingual/tests/bi_pairs.pl`.
 
+## Optimising until no pass finds more (`fixpoint/`)
+
+[`fixpoint/`](fixpoint/README.md) adds single- and two-qubit peepholes from exact optimal tables, resynthesis of classical circuits and classical regions, and the omega rule. It repeats every pass until none lowers the energy. It then searches for circuits it leaves above the proven optimum, and each gap found led to a new pass. It has 200 more pairs: `swipl -q -g run_tests -t halt thermomagic/fixpoint/tests/fx_pairs.pl`. Paper 312 describes it.
+
 ## Paper
 
 *Thermomagic: Compression, Exact Mathematics and Magic Circuits for Finding Context and Seeing Functions Change with a Socratic Critique* (paper 310) is in `Socratic research PDFs/`. Its plain text, the text before paraphrasing, the paraphraser port and the PDF script are in `paper/`.
