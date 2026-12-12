@@ -1,0 +1,76 @@
+Abstract
+How far can a quantum circuit optimiser be taken before it finds nothing more to improve? We describe fixpoint, a Prolog package in the author's Philosophy repository that extends thermomagic and bilingual. It repeats a set of optimisation passes until none lowers the energy, the gate count plus three times the T-count, and audits every step by comparing precise matrices. To find what is left, it compares its results with precise tables of optimal circuits built by searching over precise matrices. Every gap found led to a new pass: a single-qubit peephole that moves global phases between qubits, a two-qubit peephole, resynthesis of classical circuits with shortest CNOT circuits and a search over equivalent phase polynomials, resynthesis of classical regions between Hadamard gates, and the omega rule for path sums. In a Python model of the package, the fixpoint reached the proven optimum for every one-qubit circuit up to five gates, every two-qubit circuit up to three gates and every three-qubit circuit up to two gates, and for every one of the 10000 longer random circuits, out of 21000 sampled, whose optimum the tables could judge. On 30 random circuits it lowered the energy from 528 to 350, where thermomagic alone reached 394. We could not run the Prolog itself, and we claim that none left can merely mean none left for these passes, up to these bounds.
+
+1 Introduction
+The circuit H, X, H on one qubit equals a single Z gate. Thermomagic's rewrites, which cancel neighbouring gates and merge phases, leave it unchanged, because no two of its gates cancel. Many circuits are like this: cheaper equivalents occur, but no local rule reaches them.
+
+This paper asks how to keep finding quantum circuit optimisations until there are none left, and what none left can honestly mean. Finding the cheapest circuit for a given matrix is intractable in general, and minimising the number of T gates is believed to be hard. So the aim is not a perfect optimiser. It is a loop of passes that ends, together with a search for where that loop still falls short.
+
+Our contributions are the package, an approach for finding gaps by comparing with precise optimal tables, the passes that the gaps led to, experiments in a Python model, and a critique of what the results show.
+
+2 Background
+A qubit is the quantum version of a bit, and a circuit's action is a matrix. The gates used here are H, X, CNOT and phase gates that turn the one state by a many of an eighth of a turn, which include S, Z and T. Clifford circuits alone can be simulated efficiently, as Gottesman and Knill exhibited, so T gates are named magic and cost more. Thermomagic compares circuits exactly in the ring of numbers a plus b w plus c w squared plus d w cubed over a power of the square root of two, where w is the eighth root of one. Bilingual writes a circuit as a path sum, and Amy's procedures streamline path sums. Phase polynomials, used by Amy, Maslov and Mosca, describe circuits of CNOT and phase gates, and the T-count of such a circuit can be lowered by finding equivalent polynomials.
+
+3 Method
+Energy. The energy of a circuit is its gate count plus three times its T-count. Each pass is kept merely if it lowers the energy, and the energy is a whole number that cannot go below zero, so the loop of passes always ends.
+
+Exact tables. For one and two qubits, Dijkstra's algorithm over precise matrices finds, for every matrix reachable within an energy bound, the cheapest circuit that makes it. A lookup in the table is a proof that no cheaper circuit occurs up to the bound.
+
+Single-qubit peephole. Every run of gates on one qubit is replaced by the cheapest run from the table. Two matrices that differ merely by a global phase, a power of w, act the same way on their own, but in a whole circuit the phase matters. So the pass also allows a run to be replaced by one that varies by a phase, and a dynamic program over the phases modulo eight makes sure the phases cancel in total. T, X, T equals w times X, so its phase can be passed to a Hadamard on another qubit.
+
+Two-qubit peephole. Every block of gates on two qubits is replaced by the cheapest block from the table. If no block helps, the pass tries again after moving one gate as far as it commutes with its neighbours.
+
+Resynthesis of classical circuits. A circuit whose path sum has no paths left is classical. Its outputs are a linear map plus constants, and its phase is a polynomial. The linear part is built from a shortest CNOT circuit, found by breadth-first search over all invertible matrices of bits for up to four qubits. Every phase term is positioned on a wire at a moment the wire carries the needed parity. The polynomial is first rewritten using combinations that are zero modulo eight, such as four times a plus b plus a exclusive or b, to suit the parities the CNOT circuit passes through. X gates are positioned at the best moment, and any leftover global phase is passed to the single-qubit peephole.
+
+Classical regions. Between Hadamard gates, a part of a circuit may still be classical. The pass moves Hadamards past gates on other wires, and moves X and Z across Hadamards using H X equals Z H. It then rebuilds the classical region that begins at each gate in six such orders.
+
+The omega rule. A path variable v that appears in no output, in one phase term two v or six v, and otherwise merely with coefficient four can be summed away, because the sum over v of w to the two v times minus one to the v Q equals the square root of two times w to the one plus six Q. With bilingual's two procedures this completes Amy's procedures for Clifford path sums.
+
+Proofs. Each step of the loop is verified by comparing the precise matrices before and after, and each table entry is a precise match. Commutation procedures were verified on all pairs of three-qubit gates.
+
+Finding what is left. A gap is a circuit whose optimised energy is above the optimum that a table proves. Every round of the search contrasted the loop with the tables on all short circuits and on random samples of longer ones, studied the gaps, and added a pass that closed them.
+
+4 Experiments
+All results come from a Python model that follows the Prolog step by step, with a two-qubit table of bound seven in the search and five, the Prolog default, elsewhere.
+
+Rounds of the search. With thermomagic alone, 536 of 7381 one-qubit circuits up to four gates had gaps, such as H, X, H. The single-qubit peephole closed them. Two-qubit circuits then exhibited gaps from X and Z gates around CNOTs, closed by resynthesis and the two-qubit peephole, and from global phases, closed by the phase dynamic program. Three-qubit circuits exhibited CNOT identities across three wires, closed by shortest CNOT circuits and classical regions. Longer circuits exhibited parities missing from the wires, misplaced X gates and leftover constant phases, closed by the polynomial search, the X layer and phase absorption. The last gaps were X and Z trapped behind Hadamards, closed by moving them across, and a gate blocking a two-qubit block, closed by moving commuting gates.
+
+Final search. With every pass in place, the search found no gaps. All 66430 one-qubit circuits up to five gates, 8421 two-qubit circuits up to three gates and 1123 three-qubit circuits up to two gates reached the proven optimum, except 2828 whose optimum lies beyond the tables. In twelve random samples of two- and three-qubit circuits of three to eight gates, 21000 circuits in all, the tables could judge 10000, and every one reached the proven optimum. The other 11000 are beyond the tables, and nothing is claimed about them.
+
+Random circuits. On 30 random three-qubit circuits of 12 gates, the energy fell from 528 to 394 under thermomagic and to 350 at the fixpoint. The T-count fell from 56 to 38 and then 36, and the gate count from 360 to 280 and then 242. With the omega rule, the path variables of the same circuits fell from 101 to 69, against 71 without it.
+
+5 Discussion: A Socratic Critique
+Question 1. Are there really none left?
+Answer. Only in a limited sense. No pass in this set lowers the energy at the fixpoint, and on the test sets the result matched the proven optimum wherever the tables could judge it. But the tables have energy bounds, half of the longer sampled circuits lie beyond them, and the samples cover a tiny part of all circuits. The last rounds also show that gaps grow rarer rather than vanish: each new pass was found merely by sampling longer circuits, and longer samples would likely find more. For bigger circuits the cheapest form is unknown, and in general it is intractable to find.
+
+Question 2. Is the tables method cheating?
+Answer. Partly it is a lookup, and that is its strength and its limit. For one and two qubits within the bound, a table is the best possible optimiser, so the peepholes make every short window optimal. The search's real findings were the passes that tables cannot supply: moving phases between qubits, rebuilding classical parts, and moving gates so that windows form.
+
+Question 3. Why did each gap need a new thought?
+Answer. Because each pass sees the circuit in one way. Gate procedures see neighbours, tables see small windows, and resynthesis sees classical functions. A gap appears where the cheaper circuit needs two viewpoints at once, such as a phase moved to another qubit, or an X moved across a Hadamard into a classical region. As the passes grew, the gaps became rarer and needed longer circuits to appear.
+
+Question 4. What does verified mean when the Prolog was not run?
+Answer. It means the approach was verified in a model. Each optimisation step in the model was compared exactly, so the model's results are sound, but the Prolog follows the same steps written separately by the same author in the same session. Running the 200 pairs in SWI-Prolog is the first test of the code.
+
+Question 5. Does a lower energy mean a better circuit?
+Answer. Only for this measure. The energy counts gates and charges more for T gates, which suits fault-tolerant devices, where T gates are costly. Real hardware may also care about depth, connectedness and errors, which this package ignores.
+
+Question 6. How does it fit the author's other work?
+Answer. It completes the thermomagic line. Thermomagic cools circuits by local rewrites, bilingual translates them into classical sums, and fixpoint keeps going until no pass helps, using bilingual's translation to find classical parts to rebuild.
+
+6 Conclusion
+Fixpoint repeats precise optimisation passes until none lowers the energy, and finds what is left by comparing with precise optimal tables. Every gap led to a new pass, and in its Python model the loop reached the proven optimum on every short circuit tested, and on every longer one whose optimum the tables could judge. None left is true for these passes and these bounds, not for quantum circuits in general.
+
+Use of AI
+Claude Opus 5.5 (Anthropic, model claude-opus-5-5) devised and wrote the package and its Python model, ran the model and the search for gaps, and wrote the first draft of this paper. Lucian Green chose the theme, the format and where the work is kept. The draft was then paraphrased with a Python port of the author's paraphraser1.pl using the thesaurus in the Philosophy repository, and grammar-checked, keeping accurate changes and correcting errors.
+
+References
+Green, L. (2026). Philosophy: thermomagic/fixpoint. GitHub repository. https://github.com/luciangreen/philosophy/tree/master/thermomagic/fixpoint
+Amy, M. (2018). Towards large-scale functional verification of universal quantum circuits. Proceedings of QPL 2018, EPTCS 287, 1-21.
+Amy, M., Maslov, D. and Mosca, M. (2014). Polynomial-time T-depth optimization of Clifford+T circuits via matroid partitioning. IEEE Transactions on Computer-Aided Design, 33(10), 1476-1489.
+Amy, M. and Mosca, M. (2019). T-count optimization and Reed-Muller codes. IEEE Transactions on Information Theory, 65(8), 4771-4784.
+Patel, K. N., Markov, I. L. and Hayes, J. P. (2008). Optimal synthesis of linear reversible circuits. Quantum Information and Computation, 8(3), 282-294.
+Gottesman, D. (1998). The Heisenberg representation of quantum computers. arXiv:quant-ph/9807006.
+Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. Numerische Mathematik, 1, 269-271.
+Green, L. (2026). Thermomagic: compression, exact mathematics and magic circuits for finding context and seeing functions change with a Socratic critique. Socratic research, paper 310.
+Green, L. (2026). Bilingual: translating between quantum and classical computations while optimising both with a Socratic critique. Socratic research, paper 311.
